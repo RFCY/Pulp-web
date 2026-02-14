@@ -1,0 +1,31 @@
+# Bun configuration for Pulp Web project
+
+# Use bun's lockfile format
+[install]
+# Use bun's native lockfile
+lockfile = "bun.lock"
+
+# Module resolution
+[module]
+# Optimize module resolution
+root = "."
+allowImportingTsx = true
+
+# Runtime optimization
+[runtime]
+# Use bun's optimized runtime for development
+onImport = ["prefetch"]
+
+# Bun shell compatibility
+[shell]
+allowUnsafe = false
+
+# Testing (if tests are added)
+[test]
+root = "."
+coverage = ["src"]
+
+# Performance optimizations for Next.js
+[define]
+# Ensure Next.js is optimized for production
+NEXT_RUNTIME = "nodejs"
