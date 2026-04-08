@@ -8,6 +8,8 @@ export const SUPPORTED_IMAGE_TYPES: Record<string, string[]> = {
   "image/tiff": [".tiff", ".tif"],
   "image/gif": [".gif"],
   "image/bmp": [".bmp"],
+  "image/heic": [".heic"],
+  "image/heif": [".heif"],
 };
 
 export const FORMAT_OPTIONS: { value: OutputFormat; label: string }[] = [
