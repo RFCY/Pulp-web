@@ -5,6 +5,21 @@ import type { ImageItem, ProcessingSettings, ImageStatus, OutputFormat } from "@
 import { FORMAT_QUALITY_DEFAULTS, FORMAT_EXTENSIONS, MAX_CONCURRENT } from "@/lib/constants";
 import { toast } from "sonner";
 
+const HEIC_TYPES = new Set(["image/heic", "image/heif"]);
+
+function isHeicFile(file: File): boolean {
+  if (HEIC_TYPES.has(file.type)) return true;
+  return /\.heic$/i.test(file.name) || /\.heif$/i.test(file.name);
+}
+
+async function convertHeicToJpeg(file: File): Promise<File> {
+  const heic2any = (await import("heic2any")).default;
+  const blob = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.95 });
+  const resultBlob = Array.isArray(blob) ? blob[0] : blob;
+  const name = file.name.replace(/\.heic$/i, ".jpg").replace(/\.heif$/i, ".jpg");
+  return new File([resultBlob], name, { type: "image/jpeg" });
+}
+
 // State
 interface State {
   images: ImageItem[];
@@ -225,8 +240,26 @@ export function useImageProcessor() {
   );
 
   const addFiles = useCallback(
-    (files: File[]) => {
-      const items: ImageItem[] = files.map((file) => ({
+    async (files: File[]) => {
+      // Convert any HEIC/HEIF files to JPEG before processing
+      const convertedFiles = await Promise.all(
+        files.map(async (file) => {
+          if (isHeicFile(file)) {
+            try {
+              return await convertHeicToJpeg(file);
+            } catch {
+              toast.error(`Failed to decode ${file.name}. The file may be corrupted.`);
+              return null;
+            }
+          }
+          return file;
+        })
+      );
+
+      const validFiles = convertedFiles.filter((f): f is File => f !== null);
+      if (validFiles.length === 0) return;
+
+      const items: ImageItem[] = validFiles.map((file) => ({
         id: generateId(),
         file,
         previewUrl: URL.createObjectURL(file),
